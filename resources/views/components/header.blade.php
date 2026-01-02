@@ -17,27 +17,31 @@
                             <li class="nav-item">
                                 @if(auth()->check())
                                     @if(auth()->user()->role === 'admin')
-                                        <a class="nav-link" href="{{ route('admin.dashboard') }}">Home</a>
+                                        <a class="nav-link" href="{{ route('admin.dashboard') }}">Home Page</a>
                                     @else
-                                        <a class="nav-link" href="{{ route('documents.user.list', ['user' => auth()->user()->name]) }}">Home</a>
+                                        <a class="nav-link" href="{{ route('documents.user.list', ['user' => auth()->user()->name]) }}">Home Page</a>
                                     @endif
                                 @else
-                                    <a class="nav-link" href="{{ url('/') }}">Home</a>
+                                    <a class="nav-link" href="{{ url('/') }}">Home Page</a>
                                 @endif
                             </li>
-                            <li class="nav-item">
-                                @if(auth()->check())
-                                    @if(auth()->user()->role === 'admin')
-                                        <a class="nav-link" href="{{ route('admin.dashboard') }}">Dashboard</a>
-                                    @else
-                                        <a class="nav-link" href="{{ route('documents.user.list', ['user' => auth()->user()->name]) }}">Dashboard</a>
-                                    @endif
-                                @else
-                                    <a class="nav-link" href="{{ url('/') }}">Dashboard</a>
-                                @endif
-                            </li>
-                            <li class="nav-item"><a class="nav-link" href="{{ url('/documents') }}">Documents</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#contactModal">Contact</a></li>
+                            @if(auth()->check())
+                                <li class="nav-item">
+                                    <span class="nav-link" style="cursor: default;">
+                                        Status Member:
+                                        @if(auth()->user()->isSubscriptionPending())
+                                            <span class="badge" style="background-color: #ff69b4;">In Process</span>
+                                        @elseif(auth()->user()->isSubscribed())
+                                            <span class="badge bg-success">Subscribed</span>
+                                        @elseif(auth()->user()->isFreeMember())
+                                            <span class="badge bg-secondary" style="background-color: #999 !important;">Free</span>
+                                        @else
+                                            <span class="badge bg-warning text-dark">Premium</span>
+                                        @endif
+                                    </span>
+                                </li>
+                            @endif
                             @if(auth()->check())
                                 <li class="nav-item dropdown">
                                     <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
