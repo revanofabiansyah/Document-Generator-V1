@@ -363,6 +363,25 @@
                 <div class="step-section" id="step-3" style="{{ $currentStep == 3 ? '' : 'display: none;' }}">
                     <h5 class="fw-bold mb-4">Body</h5>
 
+                    <!-- Generate with AI Section -->
+                    <div class="mb-4 p-4" style="background-color: #f8f9fa; border-radius: 8px; border-left: 4px solid #0d6efd;">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-stars me-2" style="color: #0d6efd;"></i>Generate with AI
+                        </h6>
+                        <p class="text-muted small mb-3">Masukkan prompt untuk membuat konten Body secara otomatis. Kolom ini bersifat opsional - Anda juga bisa mengisi manual.</p>
+                        
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Prompt AI</strong></label>
+                            <textarea name="body_ai_prompt" class="form-control" rows="3" placeholder="Contoh: Buatkan surat undangan rapat dengan topik diskusi tentang peningkatan kinerja karyawan..."></textarea>
+                            <small class="text-muted d-block mt-2">Prompt ini bersifat opsional. Biarkan kosong jika Anda ingin mengisi konten secara manual.</small>
+                        </div>
+                        
+                        <button type="button" class="btn btn-primary btn-sm" id="generateAiBtn">
+                            <i class="bi bi-stars me-2"></i>Generate
+                        </button>
+                        <p class="text-muted small mt-2 mb-0"><em>Klik "Generate" untuk membuat konten secara otomatis, atau lanjut ke langkah berikutnya untuk mengisi manual.</em></p>
+                    </div>
+
                     <!-- First Paragraph -->
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
@@ -828,11 +847,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <div class="mt-4 pt-3 border-top">
-                        <h6 class="fw-bold mb-3">Catatan</h6>
-                        <textarea class="form-control" rows="4" name="document_notes" placeholder="Tambahkan catatan atau keterangan untuk dokumen ini (opsional)..."></textarea>
-                    </div>
                 </div>
 
                 <!-- Navigation Buttons -->
@@ -843,7 +857,7 @@
                     <button type="button" class="btn btn-primary ms-auto" id="nextStepBtn" onclick="nextStep()">
                         <i class="bi bi-save me-2"></i>Simpan & Lanjut
                     </button>
-                    <button type="button" class="btn btn-success ms-auto" id="downloadBtn" style="display: none;" data-bs-toggle="modal" data-bs-target="#downloadFormatModal">
+                    <button type="button" class="btn btn-success ms-auto" id="downloadBtn" style="display: none;" onclick="showDownloadOptions()">
                         <i class="bi bi-download me-2"></i>Download & Simpan
                     </button>
                 </div>
@@ -1068,12 +1082,15 @@
         const downloadBtn = document.getElementById('downloadBtn');
         const prevStepBtn = document.getElementById('prevStepBtn');
         
+        console.log('updateButtonState called with step:', step);
+        
         if(step < 5) {
             nextStepBtn.style.display = 'block';
             downloadBtn.style.display = 'none';
-        } else {
+        } else if(step === 5) {
             nextStepBtn.style.display = 'none';
             downloadBtn.style.display = 'block';
+            console.log('Step 5 reached - download button should be visible');
         }
         
         // Update previous step button visibility
@@ -1619,142 +1636,109 @@
         });
     }
 
+    function downloadAsPDF() {
+        const downloadBtn = document.getElementById('downloadBtn');
+        const originalText = downloadBtn.innerHTML;
+        downloadBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Mengunduh...';
+        downloadBtn.disabled = true;
+        
+        // First save the document
+        const form = document.getElementById('documentForm');
+        
+        // Submit form to save data first
+        const formData = new FormData(form);
+        formData.append('current_step', 5);
+        
+        fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => {
+            // Now download the PDF file
+            const downloadUrl = '{{ route("documents.user.download", ["user" => $user->name, "document" => $document]) }}?format=pdf';
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.click();
+            
+            // Reset button after delay
+            setTimeout(function() {
+                downloadBtn.innerHTML = originalText;
+                downloadBtn.disabled = false;
+                
+                // Close modal
+                const modal = document.getElementById('downloadFormatModal');
+                if(modal) {
+                    const bsModal = bootstrap.Modal.getInstance(modal);
+                    if(bsModal) bsModal.hide();
+                }
+            }, 1000);
+        })
+        .catch(error => {
+            console.error('Error during download:', error);
+            alert('Terjadi kesalahan saat mengunduh dokumen. Silakan coba lagi.');
+            
+            // Reset button
+            downloadBtn.innerHTML = originalText;
+            downloadBtn.disabled = false;
+        });
+    }
+
     function downloadAsWord() {
-        const docTitle = document.getElementById('documentTitle').value || 'dokumen';
-        const filename = sanitizeFilename(docTitle) + '.doc';
-        const previewElement = document.getElementById('previewContent');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const originalText = downloadBtn.innerHTML;
+        downloadBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Mengunduh...';
+        downloadBtn.disabled = true;
         
-        // Get computed style dari preview element
-        const computedStyle = window.getComputedStyle(previewElement);
-        const fontSize = computedStyle.fontSize || '10px';
-        const lineHeight = computedStyle.lineHeight || '1.4';
-        const fontFamily = computedStyle.fontFamily || "'Times New Roman', serif";
+        // First save the document
+        const form = document.getElementById('documentForm');
         
-        // Clone and get inner HTML
-        const clonedElement = previewElement.cloneNode(true);
-        const previewHTML = clonedElement.innerHTML;
+        // Submit form to save data first
+        const formData = new FormData(form);
+        formData.append('current_step', 5);
         
-        // Create HTML dengan proper styling yang match preview
-        const htmlContent = `
-            <!DOCTYPE html>
-            <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-            <head>
-                <meta charset='utf-8'>
-                <title>${docTitle}</title>
-                <style>
-                    * {
-                        margin: 0;
-                        padding: 0;
-                        box-sizing: border-box;
-                    }
-                    body {
-                        font-family: 'Times New Roman', serif;
-                        font-size: 11pt;
-                        line-height: 1.4;
-                        color: #000;
-                        padding: 20mm;
-                        margin: 0;
-                        width: 100%;
-                    }
-                    div, p, span, h1, h2, h3, h4, h5, h6 {
-                        font-family: 'Times New Roman', serif;
-                        font-size: 11pt;
-                        line-height: 1.4;
-                        color: #000;
-                    }
-                    p {
-                        margin: 0;
-                        padding: 0;
-                        font-size: 11pt;
-                        line-height: 1.4;
-                    }
-                    h1 { 
-                        font-size: 16pt;
-                        font-weight: bold;
-                        margin: 10px 0 5px 0;
-                    }
-                    h2 { 
-                        font-size: 14pt;
-                        font-weight: bold;
-                        margin: 10px 0 5px 0;
-                    }
-                    h3 { 
-                        font-size: 12pt;
-                        font-weight: bold;
-                        margin: 10px 0 5px 0;
-                    }
-                    h4, h5, h6 { 
-                        font-size: 11pt;
-                        font-weight: bold;
-                        margin: 10px 0 5px 0;
-                    }
-                    table {
-                        border-collapse: collapse;
-                        width: 100%;
-                        margin: 10px 0;
-                    }
-                    td, th {
-                        border: 1px solid #000;
-                        padding: 5px;
-                        font-family: 'Times New Roman', serif;
-                        font-size: 11pt;
-                    }
-                    th {
-                        background-color: #f0f0f0;
-                        font-weight: bold;
-                    }
-                    strong, b { 
-                        font-weight: bold;
-                    }
-                    em, i { 
-                        font-style: italic;
-                    }
-                    u { 
-                        text-decoration: underline;
-                    }
-                    img { 
-                        max-width: 100%; 
-                        height: auto; 
-                        margin: 5px 0;
-                        display: block;
-                    }
-                    .text-center { text-align: center; }
-                    .text-right { text-align: right; }
-                    .text-left { text-align: left; }
-                    
-                    @page {
-                        margin: 20mm;
-                        size: A4 portrait;
-                        mso-page-orientation: portrait;
-                    }
-                    
-                    /* Ensure no extra spacing */
-                    section, article, div {
-                        margin: 0;
-                        padding: 0;
-                    }
-                </style>
-            </head>
-            <body>
-                ${previewHTML}
-            </body>
-            </html>
-        `;
-        
-        // Create blob and download
-        const blob = new Blob(['\ufeff', htmlContent], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        
-        // Close modal
-        const modal = bootstrap.Modal.getInstance(document.getElementById('downloadFormatModal'));
-        if(modal) modal.hide();
+        fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => {
+            // Now download the Word file
+            const downloadUrl = '{{ route("documents.user.download", ["user" => $user->name, "document" => $document]) }}?format=word';
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.click();
+            
+            // Reset button after delay
+            setTimeout(function() {
+                downloadBtn.innerHTML = originalText;
+                downloadBtn.disabled = false;
+                
+                // Close modal
+                const modal = document.getElementById('downloadFormatModal');
+                if(modal) {
+                    const bsModal = bootstrap.Modal.getInstance(modal);
+                    if(bsModal) bsModal.hide();
+                }
+            }, 1000);
+        })
+        .catch(error => {
+            console.error('Error during download:', error);
+            alert('Terjadi kesalahan saat mengunduh dokumen. Silakan coba lagi.');
+            
+            // Reset button
+            downloadBtn.innerHTML = originalText;
+            downloadBtn.disabled = false;
+        });
+    }
+
+    function showDownloadOptions() {
+        const modal = new bootstrap.Modal(document.getElementById('downloadFormatModal'));
+        modal.show();
     }
 
     function sanitizeFilename(filename) {
@@ -1765,6 +1749,80 @@
             .replace(/_+/g, '_')
             .replace(/^_|_$/g, '');
     }
+
+    // AI Generate Button Handler
+    document.getElementById('generateAiBtn')?.addEventListener('click', async function() {
+        const prompt = document.querySelector('textarea[name="body_ai_prompt"]')?.value;
+        
+        if (!prompt || prompt.trim().length === 0) {
+            alert('Silakan isi prompt terlebih dahulu');
+            return;
+        }
+
+        // Show loading state
+        const btn = this;
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Generating...';
+
+        try {
+            const response = await fetch('{{ route("documents.generate-ai") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content'),
+                },
+                body: JSON.stringify({ prompt: prompt }),
+            });
+
+            // Check if response is actually JSON
+            const contentType = response.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+                const text = await response.text();
+                console.error('Server response:', text);
+                alert('Error: Server tidak return JSON. Mungkin ada error di server atau route tidak ditemukan.\n\nRoute: {{ route("documents.generate-ai") }}');
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!data.success) {
+                alert('Error: ' + (data.error || 'Gagal generate konten'));
+                return;
+            }
+
+            // Populate form fields dengan AI-generated content
+            const contentData = data.data;
+            
+            // Set paragraph1
+            document.querySelector('textarea[name="body_paragraph1"]').value = contentData.paragraph1;
+            
+            // Set keterangan fields
+            document.querySelector('input[name="body_hari"]').value = contentData.hari;
+            document.querySelector('input[name="body_tanggal"]').value = contentData.tanggal;
+            document.querySelector('input[name="body_waktu"]').value = contentData.waktu;
+            document.querySelector('input[name="body_tempat"]').value = contentData.tempat;
+            
+            // Set paragraph2
+            document.querySelector('textarea[name="body_paragraph2"]').value = contentData.paragraph2;
+
+            // Clear prompt after success
+            document.querySelector('textarea[name="body_ai_prompt"]').value = '';
+
+            // Update live preview
+            updateLivePreview();
+
+            // Show success message
+            alert('Konten berhasil di-generate! Silakan review dan edit jika diperlukan.');
+
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error: ' + error.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    });
 
 </script>
 

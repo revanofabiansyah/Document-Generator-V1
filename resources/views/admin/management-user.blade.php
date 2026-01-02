@@ -2,9 +2,14 @@
 
 @section('content')
 
-<div class="mb-4">
-    <h2 class="h4 font-weight-bold text-gray-800">Management User</h2>
-    <p class="text-muted">Kelola user, role, dan permission</p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 font-weight-bold text-gray-800 mb-1">Management User</h2>
+        <p class="text-muted mb-0">Kelola user, role, dan permission</p>
+    </div>
+    <a href="{{ route('admin.subscriptions.pending') }}" class="btn btn-warning btn-sm">
+        <i class="fas fa-hourglass-half me-2"></i>Pending Subscriptions
+    </a>
 </div>
 
 <!-- Alert untuk Password Reset Success -->
@@ -107,6 +112,7 @@
                         <th>Email</th>
                         <th>Password</th>
                         <th>Role</th>
+                        <th>Membership</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -150,6 +156,35 @@
                                 </form>
                             </td>
                             <td>
+                                @if($user->isSubscriptionPending())
+                                    <span class="badge" style="background-color: #ff69b4;">
+                                        <i class="bi bi-hourglass-split me-1"></i>In Process
+                                    </span>
+                                @elseif($user->isSubscribed())
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle me-1"></i>Subscribed
+                                    </span>
+                                    <small class="d-block text-muted mt-1">
+                                        Sisa: <strong>{{ $user->getSubscriptionDaysRemaining() }}</strong> hari
+                                    </small>
+                                @elseif($user->isFreeMember())
+                                    <span class="badge bg-secondary" style="background-color: #999 !important;">
+                                        <i class="bi bi-star me-1"></i>Free
+                                    </span>
+                                    <small class="d-block text-muted mt-1">
+                                        Downloads: {{ $user->download_count }}/1
+                                    </small>
+                                @elseif($user->membership === 'premium')
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="bi bi-star-fill me-1"></i>Premium
+                                    </span>
+                                @else
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-star-fill me-1"></i>Enterprise
+                                    </span>
+                                @endif
+                            </td>
+                            <td>
                                 <form action="{{ route('admin.users.delete', $user) }}" method="POST" style="display: inline;">
                                     @csrf
                                     @method('DELETE')
@@ -161,7 +196,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-4">
+                            <td colspan="6" class="text-center text-muted py-4">
                                 <i class="fas fa-inbox me-2"></i>Belum ada user
                             </td>
                         </tr>

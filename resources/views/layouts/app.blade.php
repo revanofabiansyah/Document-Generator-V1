@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <meta name="description" content="" />  
         <meta name="author" content="" />
+        <meta name="csrf-token" content="{{ csrf_token() }}" />
         <title>@yield('title', 'Document Generation')</title>
         <link rel="icon" type="image/x-icon" href="{{ asset('assets/favicon.ico/favicon.ico') }}" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,7 +16,10 @@
     </head>
     <body class="d-flex flex-column h-100 @yield('body-class')">
         <main class="flex-shrink-0">
-            @include('components.header')
+            @php
+                $documents = \App\Models\Document::where('is_published', true)->get();
+            @endphp
+            @include('components.header', compact('documents'))
 
             
 

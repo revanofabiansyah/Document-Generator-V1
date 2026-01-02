@@ -11732,3 +11732,107 @@ html {
     left: -2vw;
   }
 }
+
+/* Custom overrides: improve hero responsiveness on small screens so text and image
+   do not overlap when the viewport is narrow. */
+@media (max-width: 991.98px) {
+  .profile {
+    position: static !important;
+    height: auto !important;
+    width: 100% !important;
+    margin-top: 2rem;
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 20rem;
+    max-height: none !important;
+  }
+
+  .profile .profile-img {
+    position: static !important;
+    height: auto !important;
+    width: 100% !important;
+    max-height: none !important;
+    transform: none !important;
+    bottom: auto !important;
+    left: auto !important;
+  }
+
+  .profile .dots-1,
+  .profile .dots-2,
+  .profile .dots-3,
+  .profile .dots-4 {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .profile {
+    position: static !important;
+    height: auto !important;
+    width: 100% !important;
+    max-width: 16rem !important;
+    margin-top: 1.5rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .profile .profile-img {
+    position: static !important;
+    height: auto !important;
+    width: 100% !important;
+    max-height: none !important;
+    transform: none !important;
+  }
+
+  .profile .dots-1,
+  .profile .dots-2,
+  .profile .dots-3,
+  .profile .dots-4 {
+    display: none !important;
+  }
+
+  header .py-5 {
+    padding: 1rem 0 !important;
+  }
+
+  header h1.display-3 {
+    font-size: 1.8rem;
+  }
+
+  .container.px-5 {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+}
+
+/* Final aggressive override untuk memastikan di layar kecil benar-benar stack */
+@media (max-width: 991.98px) {
+  header .row {
+    flex-direction: column-reverse !important;
+  }
+
+  header .col-lg-5,
+  header .col-12 {
+    width: 100% !important;
+    flex: 0 0 100% !important;
+  }
+
+  .profile {
+    position: static !important;
+    height: auto !important;
+    width: 100% !important;
+    max-width: 20rem !important;
+    margin: 2rem auto 0 !important;
+    border-radius: 2rem !important;
+  }
+
+  .profile .profile-img {
+    position: static !important;
+    height: auto !important;
+    width: 100% !important;
+    max-height: none !important;
+    transform: none !important;
+    bottom: auto !important;
+    left: auto !important;
+  }
+}

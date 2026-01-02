@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Document;
 use App\Models\DocumentPart;
 use App\Models\User;
+use App\Services\WordDocumentGenerator;
+use App\Services\PDFDocumentGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -42,12 +44,10 @@ class UserDocumentController extends Controller
     /**
      * Start filling a template - create user document from template
      */
-    public function startFilling(User $user, $templateId)
+    public function startFilling($templateId)
     {
-        // Cek apakah user yang akses adalah user yang sesuai dengan URL
-        if (auth()->id() !== $user->id) {
-            abort(403, 'Unauthorized access');
-        }
+        // Get current authenticated user
+        $user = auth()->user();
 
         // Get template (harus published)
         $template = Document::where('id', $templateId)
@@ -416,8 +416,29 @@ class UserDocumentController extends Controller
             $document->update(['kop_right_image' => $path]);
         }
 
+        // Signature kiri
+        if ($request->hasFile('footer_signature_kiri')) {
+            $path = $request->file('footer_signature_kiri')->store('documents/images', 'public');
+            $this->saveOrUpdatePart($document, 'footer_signature_kiri_path', $path);
+        }
+
+        // Signature kanan (utama)
+        if ($request->hasFile('footer_signature_kanan')) {
+            $path = $request->file('footer_signature_kanan')->store('documents/images', 'public');
+            $this->saveOrUpdatePart($document, 'footer_signature_kanan_path', $path);
+            $document->update(['signature_image' => $path]);
+        }
+
+        // Signature opsional (jika nanti dipakai)
+        if ($request->hasFile('footer_signature_opsional')) {
+            $path = $request->file('footer_signature_opsional')->store('documents/images', 'public');
+            $this->saveOrUpdatePart($document, 'footer_signature_opsional_path', $path);
+        }
+
+        // Signature generik (jika ada field umum)
         if ($request->hasFile('signature')) {
             $path = $request->file('signature')->store('documents/images', 'public');
+            $this->saveOrUpdatePart($document, 'footer_signature_kanan_path', $path);
             $document->update(['signature_image' => $path]);
         }
 
@@ -469,22 +490,63 @@ class UserDocumentController extends Controller
     /**
      * Preview dokumen (bisa buat PDF nanti)
      */
-    public function preview(Document $document)
+    public function preview(User $user, Document $document)
     {
+        // Cek apakah user yang akses adalah user yang sesuai dengan URL
+        if (auth()->id() !== $user->id) {
+            abort(403, 'Unauthorized access');
+        }
+
         $document->load('parts');
         
         return view('user.preview-document', compact('document'));
     }
 
     /**
-     * Download dokumen sebagai PDF
+     * Download dokumen sebagai PDF atau Word
      */
-    public function download(Document $document)
+    public function download(User $user, Document $document, Request $request)
     {
-        // Implementation untuk generate PDF nanti
-        // Bisa pakai mPDF atau similar
-        
-        return response()->download('path/to/pdf');
+        // Cek apakah user yang akses adalah user yang sesuai dengan URL
+        if (auth()->id() !== $user->id) {
+            abort(403, 'Unauthorized access');
+        }
+
+        // Check if free member has reached download limit
+        if (!$user->canDownload()) {
+            return redirect()->route('profile')
+                ->with('error', 'Anda telah mencapai batas download sebagai Free Member. Setiap Free Member hanya bisa download 1 dokumen. Upgrade ke Premium untuk unlimited downloads!');
+        }
+
+        $format = $request->query('format', 'pdf'); // Default: PDF
+
+        if ($format === 'word') {
+            // Generate Word document
+            $generator = new WordDocumentGenerator($document);
+            $phpWord = $generator->generate();
+
+            // Create filename
+            $filename = str_replace([' ', '/'], '_', $document->title) . '_' . date('d-m-Y') . '.docx';
+
+            // Save to temporary file and download
+            $tempPath = tempnam(sys_get_temp_dir(), 'worddoc_');
+            $phpWord->save($tempPath);
+
+            // Increment download count for free members
+            $user->incrementDownloadCount();
+
+            return response()->download($tempPath, $filename, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            ])->deleteFileAfterSend(true);
+        } else {
+            // Generate PDF document (default)
+            $generator = new PDFDocumentGenerator($document);
+            
+            // Increment download count for free members
+            $user->incrementDownloadCount();
+            
+            return $generator->download();
+        }
     }
 
     /**
@@ -505,5 +567,96 @@ class UserDocumentController extends Controller
 
         return redirect()->route('documents.user.list', ['user' => $user->name])
             ->with('success', 'Dokumen berhasil dihapus!');
+    }
+
+    /**
+     * Generate content using AI based on prompt
+     */
+    public function generateAIContent(Request $request)
+    {
+        // Validate request
+        $request->validate([
+            'prompt' => 'required|string|min:10|max:1000',
+        ]);
+
+        try {
+            // Use AI Service to generate content
+            $aiService = new \App\Services\AIDocumentGenerator();
+            $result = $aiService->generateBodyContent($request->input('prompt'));
+
+            if (!$result['success']) {
+                return response()->json([
+                    'success' => false,
+                    'error' => $result['error'] ?? 'Gagal generate konten',
+                ], 500);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'paragraph1' => $result['paragraph1'],
+                    'hari' => $result['hari'],
+                    'tanggal' => $result['tanggal'],
+                    'waktu' => $result['waktu'],
+                    'tempat' => $result['tempat'],
+                    'paragraph2' => $result['paragraph2'],
+                ],
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Server error: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Show user profile with membership info
+     */
+    public function profile()
+    {
+        $user = auth()->user();
+        return view('user.profile', compact('user'));
+    }
+
+    /**
+     * Show upgrade page with payment instructions
+     */
+    public function upgradePage()
+    {
+        $user = auth()->user();
+        return view('user.upgrade', compact('user'));
+    }
+
+    /**
+     * Handle payment proof upload
+     */
+    public function uploadPaymentProof(Request $request)
+    {
+        $request->validate([
+            'payment_proof' => 'required|image|mimes:jpeg,png,jpg,gif|max:5120', // max 5MB
+        ]);
+
+        $user = auth()->user();
+
+        // Handle file upload
+        if ($request->hasFile('payment_proof')) {
+            $file = $request->file('payment_proof');
+            $filename = 'subscription_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $path = $file->storeAs('subscriptions', $filename, 'public');
+
+            // Update user subscription status to in_process
+            $user->update([
+                'subscription_status' => 'in_process',
+                'subscription_proof' => $path,
+                'subscription_decline_reason' => null,
+            ]);
+
+            return redirect()->route('profile')
+                ->with('success', 'Bukti pembayaran berhasil diunggah! Menunggu verifikasi admin...');
+        }
+
+        return back()->with('error', 'Gagal upload bukti pembayaran');
     }
 }

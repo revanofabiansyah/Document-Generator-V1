@@ -30,15 +30,23 @@ Route::post('/register-admin', [AuthController::class, 'registerAdmin'])->name('
 // ===== LOGOUT =====
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// ===== USER DOCUMENTS =====
+// ===== USER DOCUMENTS - PROTECTED =====
 Route::middleware(['auth'])->group(function () {
+    Route::post('/documents/{templateId}/start', [UserDocumentController::class, 'startFilling'])->name('documents.start');
     Route::get('/user-{user:name}', [UserDocumentController::class, 'list'])->name('documents.user.list');
-    Route::post('/user-{user:name}/template/{templateId}/start', [UserDocumentController::class, 'startFilling'])->name('documents.user.start');
     Route::get('/user-{user:name}/{document}/fill', [UserDocumentController::class, 'fill'])->name('documents.user.fill');
     Route::post('/user-{user:name}/{document}/fill', [UserDocumentController::class, 'save'])->name('documents.user.save');
     Route::delete('/user-{user:name}/{document}', [UserDocumentController::class, 'delete'])->name('documents.user.delete');
     Route::get('/user-{user:name}/{document}/preview', [UserDocumentController::class, 'preview'])->name('documents.user.preview');
     Route::get('/user-{user:name}/{document}/download', [UserDocumentController::class, 'download'])->name('documents.user.download');
+    
+    // AI Generation
+    Route::post('/api/documents/generate-ai', [UserDocumentController::class, 'generateAIContent'])->name('documents.generate-ai');
+    
+    // User Profile & Subscription
+    Route::get('/profile', [UserDocumentController::class, 'profile'])->name('profile');
+    Route::get('/subscription/upgrade', [UserDocumentController::class, 'upgradePage'])->name('subscription.upgrade');
+    Route::post('/subscription/upload-proof', [UserDocumentController::class, 'uploadPaymentProof'])->name('subscription.upload-proof');
 });
 
 // ===== DASHBOARD ADMIN & DOCUMENT MANAGEMENT =====
@@ -74,6 +82,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/management-user/users/{user}/reset-password', [UserManagementController::class, 'resetPassword'])->name('admin.users.reset-password');
     Route::delete('/management-user/users/{user}', [UserManagementController::class, 'deleteUser'])->name('admin.users.delete');
     Route::patch('/management-user/users/{user}', [UserManagementController::class, 'updateUser'])->name('admin.users.update');
+    
+    // Subscription Management
+    Route::get('/subscriptions/pending', [UserManagementController::class, 'pendingSubscriptions'])->name('admin.subscriptions.pending');
+    Route::post('/subscriptions/{user}/accept', [UserManagementController::class, 'acceptSubscription'])->name('admin.subscriptions.accept');
+    Route::post('/subscriptions/{user}/decline', [UserManagementController::class, 'declineSubscription'])->name('admin.subscriptions.decline');
 });
 
 // Route lain (resume, projects, contact, dll) boleh ditaruh di bawah sini

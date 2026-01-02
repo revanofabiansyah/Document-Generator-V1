@@ -10,12 +10,6 @@
                 <h1 class="h2 fw-bolder">DocGen Dashboard</h1>
                 <p class="text-muted mb-0">Selamat datang, <strong>{{ $user->name }}</strong></p>
             </div>
-            <form action="{{ route('logout') }}" method="POST" style="display: inline;">
-                @csrf
-                <button type="submit" class="btn btn-outline-primary">
-                    <i class="bi bi-box-arrow-right me-2"></i>Logout
-                </button>
-            </form>
         </div>
 
         <!-- Section 1: Choose a template -->
@@ -35,7 +29,7 @@
                                 @endif
                             </div>
                             <div class="card-footer bg-transparent border-top">
-                                <form action="{{ route('documents.user.start', ['user' => $user->name, 'templateId' => $document->id]) }}" method="POST" style="display: inline;">
+                                <form action="{{ route('documents.start', $document->id) }}" method="POST" style="display: inline;">
                                     @csrf
                                     <button type="submit" class="btn btn-primary btn-sm w-100">
                                         <i class="bi bi-pencil me-1"></i>Mulai

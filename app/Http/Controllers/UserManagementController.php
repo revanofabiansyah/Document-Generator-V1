@@ -129,4 +129,50 @@ class UserManagementController extends Controller
             ->with('new_password', $newPassword)
             ->with('user_name', $user->name);
     }
+
+    /**
+     * Show pending subscriptions
+     */
+    public function pendingSubscriptions()
+    {
+        $pendingUsers = User::where('subscription_status', 'in_process')
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
+
+        return view('admin.subscriptions.pending', compact('pendingUsers'));
+    }
+
+    /**
+     * Accept subscription
+     */
+    public function acceptSubscription(User $user)
+    {
+        if ($user->subscription_status !== 'in_process') {
+            return back()->with('error', 'Invalid subscription status');
+        }
+
+        // Start subscription for 30 days
+        $user->startSubscription();
+
+        return back()->with('success', 'Subscription untuk user "' . $user->name . '" berhasil diaktifkan!');
+    }
+
+    /**
+     * Decline subscription
+     */
+    public function declineSubscription(Request $request, User $user)
+    {
+        $request->validate([
+            'decline_reason' => 'required|string|min:5|max:500',
+        ]);
+
+        if ($user->subscription_status !== 'in_process') {
+            return back()->with('error', 'Invalid subscription status');
+        }
+
+        // Decline subscription with reason
+        $user->declineSubscription($request->input('decline_reason'));
+
+        return back()->with('success', 'Subscription untuk user "' . $user->name . '" ditolak!');
+    }
 }

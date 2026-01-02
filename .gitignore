@@ -1,0 +1,83 @@
+# Laravel Framework
+/vendor/
+/node_modules/
+/public/hot
+/public/storage
+/storage/*.key
+/bootstrap/cache/
+.env
+.env.backup
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS Files
+Thumbs.db
+.DS_Store
+
+# Build Files
+/dist/
+/build/
+
+# Logs
+*.log
+logs/
+storage/logs/
+
+# Composer
+composer.lock
+
+# NPM / Yarn
+package-lock.json
+yarn.lock
+
+# Local environment files
+.env.local
+.env.*.local
+
+# Temporary files
+*.tmp
+*.temp
+/tmp/
+
+# PHP-specific
+.phpcs.xml.dist
+.phan/
+
+# Testing
+.phpunit.xml
+coverage/
+
+# Generated files
+/storage/framework/cache/
+/storage/framework/sessions/
+/storage/framework/views/
+
+# Configuration backups
+config/app.php.bak
+
+# Public uploads (keep the directory structure but ignore actual uploaded files)
+/storage/app/public/*
+!/storage/app/public/.gitkeep
+
+# Custom
+/public/admin/
+document_generated/
+fix_classes.ps1
+fix_styling.ps1
+FOOTER_STYLING_UPDATE.md
+INTEGRATION_COMPLETE.md
+KOP_SURAT_FONT_SIZE.md
+QUICK_REFERENCE.md
+STATUS_COMPLETE.md
+WIZARD_INTEGRATION_COMPLETE.md
